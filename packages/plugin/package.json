@@ -2,7 +2,7 @@
   "name": "@cors-unblock/plugin",
   "description": "Enable cross-origin requests for web applications with precise domain control and user-friendly permission management.",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "exports": {
     ".": "./lib/index.ts"
