@@ -1,75 +1,119 @@
 env:
-  DIRECTORY: packages/plugin/.output
+  DIRECTORY: packages/plugin
   PROJECT_NAME: cors-unblock
-  PACKAGE_PATH: packages/plugin
 
 name: Release Plugin
 
 on:
   push:
-    branches: ['main']
-    paths:
-      - 'packages/plugin/package.json'
-  pull_request:
-    branches: ['main']
+    branches: [main]
     paths:
       - 'packages/plugin/package.json'
 
 jobs:
-  Version:
+  version:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
-      version: ${{ steps.get_version.outputs.version }}
-      version_changed: ${{ steps.check_version.outputs.version_changed }}
+      changed: ${{ steps.version.outputs.changed }}
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 2
-      - name: Check for version change
-        id: check_version
-        run: |
-          if git diff --name-only HEAD~1..HEAD | grep -q '^packages/plugin/package\.json$'; then
-            VERSION_CHANGED=1
-          else
-            VERSION_CHANGED=0
-          fi
-          echo "version_changed=$VERSION_CHANGED" >> "$GITHUB_OUTPUT"
-      - name: Get version
-        if: ${{ steps.check_version.outputs.version_changed == '1' }}
-        id: get_version
-        run: |
-          VERSION=$(jq -r .version ${{ env.PACKAGE_PATH }}/package.json)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Check version change
+        id: version
+        uses: rxliuli/version-check@v1
+        with:
+          file: ${{ env.DIRECTORY }}/package.json
 
-  Submit:
+  release:
     permissions:
       contents: write
-    needs: Version
-    if: ${{ needs.Version.outputs.version_changed == '1' }}
+    needs: version
+    if: needs.version.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
         with:
-          version: 'latest'
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
+          node-version: 24
           cache: 'pnpm'
       - name: Install dependencies
-        run: pnpm install && pnpm init-all
+        run: pnpm install --frozen-lockfile && pnpm init-all
       - name: Zip extensions
-        run: pnpm run zip && pnpm run zip:firefox
-        working-directory: ${{ env.PACKAGE_PATH }}
+        run: |
+          cd ${{ env.DIRECTORY }}
+          pnpm zip
+          pnpm zip:firefox
+
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: 'cors-unblock@${{ needs.Version.outputs.version }}'
-          name: 'cors-unblock@${{ needs.Version.outputs.version }}'
+          tag_name: '${{ env.PROJECT_NAME }}@${{ needs.version.outputs.version }}'
+          name: '${{ env.PROJECT_NAME }}@${{ needs.version.outputs.version }}'
+          generate_release_notes: true
           draft: false
           prerelease: false
           files: |
-            ${{ env.DIRECTORY }}/${{env.PROJECT_NAME}}-${{ needs.Version.outputs.version }}-chrome.zip
-            ${{ env.DIRECTORY }}/${{env.PROJECT_NAME}}-${{ needs.Version.outputs.version }}-firefox.zip
-            ${{ env.DIRECTORY }}/${{env.PROJECT_NAME}}-${{ needs.Version.outputs.version }}-sources.zip
+            ${{ env.DIRECTORY }}/.output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-chrome.zip
+            ${{ env.DIRECTORY }}/.output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-firefox.zip
+            ${{ env.DIRECTORY }}/.output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-sources.zip
+
+      - name: Push to Chrome Web Store
+        uses: extport-dev/actions/push@v1
+        with:
+          working-directory: ${{ env.DIRECTORY }}
+          # Explicit file because package.json name (@cors-unblock/plugin) differs from zip.name (cors-unblock).
+          file: .output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-chrome.zip
+          store: chrome
+          api-key: ${{ secrets.EXTPORT_API_KEY }}
+
+      - name: Push to Firefox AMO
+        uses: extport-dev/actions/push@v1
+        with:
+          working-directory: ${{ env.DIRECTORY }}
+          file: .output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-firefox.zip
+          source-zip: .output/${{ env.PROJECT_NAME }}-${{ needs.version.outputs.version }}-sources.zip
+          store: firefox
+          api-key: ${{ secrets.EXTPORT_API_KEY }}
+
+  safari:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    # Xcode 27 (iOS 27 SDK) is required for App Store uploads from April 2027 (ITMS-90725).
+    runs-on: xcode-27
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile && pnpm init-all
+
+      - name: Build Safari extension
+        run: |
+          cd ${{ env.DIRECTORY }}
+          pnpm build:safari
+
+      - uses: extport-dev/actions/safari-build@v1
+        with:
+          working-directory: ${{ env.DIRECTORY }}
+          # project-path, team-id, issuer-id, and key-id are inferred from extport.config.json (synced by @extport/wxt).
+          key-base64: ${{ secrets.APPLE_API_KEY }}
+          certificate-base64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          version: ${{ needs.version.outputs.version }}
+
+      - name: Register the Safari version with extport
+        uses: extport-dev/actions/push@v1
+        with:
+          working-directory: ${{ env.DIRECTORY }}
+          store: safari
+          api-key: ${{ secrets.EXTPORT_API_KEY }}

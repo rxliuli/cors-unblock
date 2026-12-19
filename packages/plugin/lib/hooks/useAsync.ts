@@ -1,4 +1,4 @@
-import { Accessor, createSignal, createMemo, onMount } from 'solid-js'
+import { type Accessor, createSignal, onMount } from 'solid-js'
 
 export function useAsync<T>(options: { queryFn: () => Promise<T> }): {
   value: Accessor<T | undefined>

@@ -9,7 +9,7 @@ export function Home() {
         active: true,
         currentWindow: true,
       })
-      if (!tab.url) {
+      if (!tab?.url) {
         throw new Error('No active tab')
       }
       const allowed = await messaging.sendMessage('getAllowedInfo', {
@@ -40,7 +40,7 @@ export function Home() {
         active: true,
         currentWindow: true,
       })
-      if (!tab.url) {
+      if (!tab?.url) {
         throw new Error('No active tab')
       }
       console.log('[popup] requestAllHosts', new URL(tab.url).origin)
@@ -58,7 +58,7 @@ export function Home() {
         active: true,
         currentWindow: true,
       })
-      if (!tab.url) {
+      if (!tab?.url) {
         return
       }
       await messaging.sendMessage('delete', {

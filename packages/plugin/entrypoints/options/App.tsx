@@ -1,7 +1,6 @@
 import { useAsync, useMutation } from '@/lib'
 import { createMemo, createSignal } from 'solid-js'
-import { Rule } from '@/lib/db'
-import { dbApi } from '@/lib/db'
+import { dbApi, type Rule } from '@/lib/db'
 import { deleteByOrigin } from '@/lib/rules'
 
 export function App() {

@@ -199,7 +199,9 @@ export default defineBackground(() => {
       currentWindow: true,
     })
     log('acceptRequestHosts send accept')
-    await messaging.sendMessage('accept', undefined, { tabId: tab.id! })
+    if (tab?.id !== undefined) {
+      await messaging.sendMessage('accept', undefined, { tabId: tab.id })
+    }
     log('acceptRequestHosts send accept success')
     setIcon(ev.data.origin)
   })
@@ -209,7 +211,9 @@ export default defineBackground(() => {
       active: true,
       currentWindow: true,
     })
-    await messaging.sendMessage('reject', undefined, { tabId: tab.id! })
+    if (tab?.id !== undefined) {
+      await messaging.sendMessage('reject', undefined, { tabId: tab.id })
+    }
   })
   // TODO https://stackoverflow.com/a/15801294/8409380
   // https://issues.chromium.org/issues/41069221
@@ -220,7 +224,9 @@ export default defineBackground(() => {
         active: true,
         currentWindow: true,
       })
-      await messaging.sendMessage('reject', undefined, { tabId: tab.id! })
+      if (tab?.id !== undefined) {
+      await messaging.sendMessage('reject', undefined, { tabId: tab.id })
+    }
     })
   })
   messaging.onMessage('delete', async (ev) => {

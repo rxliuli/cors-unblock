@@ -1,4 +1,4 @@
-import { dbApi, Rule } from './db'
+import { dbApi, type Rule } from './db'
 
 export async function findRule(origin: string): Promise<
   | (Browser.declarativeNetRequest.Rule & {

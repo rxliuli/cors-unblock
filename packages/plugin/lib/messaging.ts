@@ -1,6 +1,6 @@
 import { defineExtensionMessaging } from '@webext-core/messaging'
-import { SerializedRequest, SerializedResponse } from './serialize'
-import { Rule } from './db'
+import type { SerializedRequest, SerializedResponse } from './serialize'
+import type { Rule } from './db'
 
 export interface ContentScript2BackgroundMessage {
   getAllowedInfo(data: { origin: string }): {

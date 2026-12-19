@@ -16,7 +16,7 @@ export function App() {
   })
 
   return (
-    <div class="w-full min-w-[400px] p-4 bg-white dark:bg-gray-800">
+    <div class="w-96 max-w-full p-4 bg-white dark:bg-gray-800">
       {router.path() === '/' ? <Home /> : <Confirm />}
     </div>
   )

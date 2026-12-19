@@ -1,9 +1,9 @@
 import { deserializeResponse, serializeRequest } from '@/lib/serialize'
-import { Vista } from '@rxliuli/vista'
+import { Vista, interceptFetch, interceptXHR } from '@rxliuli/vista'
 import { internalMessaging } from 'cors-unblock/internal'
 
 export default defineUnlistedScript(() => {
-  new Vista()
+  new Vista([interceptFetch, interceptXHR])
     .use(async (c, next) => {
       const allowedInfo = await internalMessaging.sendMessage(
         'getAllowedInfo',

@@ -15,22 +15,23 @@
   ],
   "scripts": {
     "init": "pnpm build",
-    "build": "vite build",
-    "dev": "pnpm build --watch",
-    "test": "vitest run"
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "compile": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
   },
   "sideEffects": false,
   "devDependencies": {
-    "@liuli-util/vite-plugin-node": "^0.10.0",
-    "typescript": "^5.8.3",
-    "vite": "^6.2.5",
-    "vitest": "^3.1.1"
+    "@types/chrome": "^0.3.10",
+    "tsdown": "^0.23.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "@webext-core/messaging": "^2.2.0"
+    "@webext-core/messaging": "^4.0.2"
   }
 }
