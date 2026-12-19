@@ -26,6 +26,10 @@ export default defineConfig({
         gecko: {
           id: 'cors-unblock@rxliuli.com',
         },
+        // Empty = compatible with Firefox for Android at AMO's default
+        // minimum — compatibility is a property of the build, not a
+        // submission-time checkbox.
+        gecko_android: {},
       }
     }
     return manifest
